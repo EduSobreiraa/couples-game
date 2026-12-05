@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
 
+test("Django serves the built React application", async ({ page }) => {
+  await page.goto("/");
+
+  await expect(page.getByRole("heading", { name: "Um passo de cada vez." })).toBeVisible();
+});
+
 test("partners share and confirm a task", async ({ browser }) => {
   const suffix = `${Date.now()}@example.com`;
   const firstContext = await browser.newContext();

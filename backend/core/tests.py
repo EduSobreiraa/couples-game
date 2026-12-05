@@ -35,10 +35,14 @@ class AccountTests(TestCase):
 
     def test_partner_can_sign_in_and_sign_out(self):
         registered = self.register("ana@example.com")
+        rejected = self.client.post("/api/auth/login/", {
+            "email": "ana@example.com", "password": "wrong-password",
+        }, format="json")
         signed_in = self.client.post("/api/auth/login/", {
             "email": "ANA@example.com", "password": "A-strong-passphrase-123",
         }, format="json")
 
+        self.assertEqual(rejected.status_code, 400)
         self.assertEqual(signed_in.status_code, 200)
         self.assertEqual(signed_in.data["token"], registered.data["token"])
         self.client.credentials(HTTP_AUTHORIZATION=f"Token {signed_in.data['token']}")

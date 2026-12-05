@@ -16,9 +16,11 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
+from django.views.generic import TemplateView
 from core.views import activity_templates, couple_status, create_invite, health, join_couple, login, logout, objectives, register, task_action, tasks, weekly_scores
 
 urlpatterns = [
+    path('', TemplateView.as_view(template_name='index.html'), name='app'),
     path('admin/', admin.site.urls),
     path('api/health/', health, name='health'),
     path('api/auth/register/', register, name='register'),
