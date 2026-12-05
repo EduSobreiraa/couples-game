@@ -1,0 +1,142 @@
+from django.test import TestCase
+
+# Create your tests here.
+from datetime import datetime, timezone as datetime_timezone
+from unittest.mock import patch
+
+from django.contrib.auth.models import User
+from django.test import TestCase
+from django.urls import reverse
+from rest_framework.test import APIClient
+
+
+class HealthEndpointTests(TestCase):
+    def test_health_endpoint_reports_service_available(self):
+        response = self.client.get(reverse("health"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"status": "ok"})
+
+
+class AccountTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+
+    def test_partner_can_register_with_email_and_password(self):
+        response = self.client.post("/api/auth/register/", {
+            "email": "ana@example.com",
+            "password": "A-strong-passphrase-123",
+        }, format="json")
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["email"], "ana@example.com")
+        self.assertTrue(response.data["token"])
+        self.assertTrue(User.objects.filter(email="ana@example.com").exists())
+
+    def test_partner_can_sign_in_and_sign_out(self):
+        registered = self.register("ana@example.com")
+        signed_in = self.client.post("/api/auth/login/", {
+            "email": "ANA@example.com", "password": "A-strong-passphrase-123",
+        }, format="json")
+
+        self.assertEqual(signed_in.status_code, 200)
+        self.assertEqual(signed_in.data["token"], registered.data["token"])
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {signed_in.data['token']}")
+        signed_out = self.client.post("/api/auth/logout/", {}, format="json")
+        self.assertEqual(signed_out.status_code, 204)
+        self.assertEqual(self.client.get("/api/couple/").status_code, 401)
+
+    def test_invite_code_joins_two_partners_to_one_private_space(self):
+        first = self.register("ana@example.com")
+        second = self.register("bia@example.com")
+        first_token = first.data["token"]
+        second_token = second.data["token"]
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {first_token}")
+        invite = self.client.post("/api/couple/invite/", {}, format="json")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {second_token}")
+        joined = self.client.post("/api/couple/join/", {"code": invite.data["code"]}, format="json")
+
+        self.assertEqual(invite.status_code, 201)
+        self.assertEqual(joined.status_code, 200)
+        self.assertEqual(joined.data["members"], 2)
+        self.assertEqual(self.client.post("/api/couple/join/", {"code": invite.data["code"]}, format="json").status_code, 400)
+
+    def register(self, email):
+        return self.client.post("/api/auth/register/", {
+            "email": email, "password": "A-strong-passphrase-123",
+        }, format="json")
+
+    def test_confirmed_task_updates_objective_and_template_use_is_a_snapshot(self):
+        first = self.register("ana@example.com")
+        second = self.register("bia@example.com")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {first.data['token']}")
+        invite = self.client.post("/api/couple/invite/", {}, format="json")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {second.data['token']}")
+        self.client.post("/api/couple/join/", {"code": invite.data["code"]}, format="json")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {first.data['token']}")
+        objective = self.client.post("/api/objectives/", {"name": "Estudar"}, format="json").data
+        template = self.client.post("/api/activity-templates/", {"name": "Estudar sessão", "value": 5}, format="json").data
+        task = self.client.post("/api/tasks/", {"objective_id": objective["id"], "template_id": template["id"]}, format="json").data
+        self.client.post(f"/api/tasks/{task['id']}/submit/", {}, format="json")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {second.data['token']}")
+        confirmed = self.client.post(f"/api/tasks/{task['id']}/confirm/", {}, format="json")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {first.data['token']}")
+        self.client.patch(f"/api/activity-templates/{template['id']}/", {"name": "Estudo", "value": 9}, format="json")
+        task_after = self.client.get("/api/tasks/").data[0]
+        objective_after = self.client.get("/api/objectives/").data[0]
+        weekly = self.client.get("/api/scores/weekly/").data
+
+        self.assertEqual(confirmed.data["status"], "complete")
+        self.assertEqual((task_after["name"], task_after["value"]), ("Estudar sessão", 5))
+        self.assertEqual((objective_after["value"], objective_after["is_complete"]), (5, True))
+        self.assertEqual(weekly[0]["scores"][0]["points"], 5)
+
+    def test_rejected_task_returns_to_open_and_other_couple_cannot_read_it(self):
+        first = self.register("ana@example.com")
+        second = self.register("bia@example.com")
+        third = self.register("caio@example.com")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {first.data['token']}")
+        invite = self.client.post("/api/couple/invite/", {}, format="json")
+        objective = self.client.post("/api/objectives/", {"name": "Ler"}, format="json").data
+        task = self.client.post("/api/tasks/", {"objective_id": objective["id"], "name": "Ler um capítulo", "value": 2}, format="json").data
+        self.client.post("/api/tasks/%s/submit/" % task["id"], {}, format="json")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {second.data['token']}")
+        self.client.post("/api/couple/join/", {"code": invite.data["code"]}, format="json")
+        rejected = self.client.post("/api/tasks/%s/reject/" % task["id"], {}, format="json")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {third.data['token']}")
+        outsider_objectives = self.client.post("/api/couple/invite/", {}, format="json")
+        outsider_list = self.client.get("/api/objectives/")
+
+        self.assertEqual(rejected.data["status"], "open")
+        self.assertEqual(outsider_objectives.status_code, 201)
+        self.assertEqual(outsider_list.data, [])
+
+    def test_confirmations_at_monday_midnight_are_counted_in_the_new_week(self):
+        first = self.register("ana@example.com")
+        second = self.register("bia@example.com")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {first.data['token']}")
+        invite = self.client.post("/api/couple/invite/", {}, format="json")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {second.data['token']}")
+        self.client.post("/api/couple/join/", {"code": invite.data["code"]}, format="json")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {first.data['token']}")
+        objective = self.client.post("/api/objectives/", {"name": "Estudar"}, format="json").data
+        before = self.client.post("/api/tasks/", {
+            "objective_id": objective["id"], "name": "Revisar domingo", "value": 3,
+        }, format="json").data
+        after = self.client.post("/api/tasks/", {
+            "objective_id": objective["id"], "name": "Estudar segunda", "value": 5,
+        }, format="json").data
+        self.client.post(f"/api/tasks/{before['id']}/submit/", {}, format="json")
+        self.client.post(f"/api/tasks/{after['id']}/submit/", {}, format="json")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {second.data['token']}")
+
+        with patch("core.views.timezone.now", return_value=datetime(2026, 12, 7, 2, 59, tzinfo=datetime_timezone.utc)):
+            self.client.post(f"/api/tasks/{before['id']}/confirm/", {}, format="json")
+        with patch("core.views.timezone.now", return_value=datetime(2026, 12, 7, 3, 0, tzinfo=datetime_timezone.utc)):
+            self.client.post(f"/api/tasks/{after['id']}/confirm/", {}, format="json")
+            weekly = self.client.get("/api/scores/weekly/").data
+
+        self.assertEqual(weekly[0]["week_start"], "2026-12-07")
+        self.assertEqual(weekly[0]["scores"][0]["points"], 5)
+        self.assertEqual(weekly[1]["week_start"], "2026-11-30")
+        self.assertEqual(weekly[1]["scores"][0]["points"], 3)

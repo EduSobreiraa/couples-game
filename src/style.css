@@ -1,0 +1,21 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #f7f4ed; color: #24352d; font: 16px/1.5 system-ui, sans-serif; }
+.shell { max-width: 900px; margin: 7vh auto; padding: 28px; }
+.auth { max-width: 620px; }
+header { display: flex; justify-content: space-between; align-items: center; }
+.eyebrow { color: #8a5e3b; font-size: 12px; font-weight: 700; letter-spacing: .16em; }
+h1 { max-width: 640px; margin: 20px 0; font-family: Georgia, serif; font-size: clamp(42px, 8vw, 76px); font-weight: 500; line-height: 1.02; }
+.intro { max-width: 540px; color: #526259; font-size: 18px; }
+.card { margin: 20px 0; padding: 24px; border: 1px solid #e0ddd4; border-radius: 16px; background: #fffefa; }
+.goal { margin-top: 22px; padding-top: 18px; border-top: 1px solid #e8e5dc; }
+.task { padding: 12px 0; border-top: 1px solid #efede7; }
+form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 14px 0; }
+label { display: grid; gap: 5px; color: #526259; font-size: 13px; }
+input, select { min-width: 170px; padding: 10px 12px; border: 1px solid #c9d1c9; border-radius: 8px; background: white; color: #24352d; font: inherit; }
+button { padding: 10px 14px; border: 0; border-radius: 8px; background: #315845; color: white; font: inherit; cursor: pointer; }
+button:hover { background: #254534; }
+.quiet { background: transparent; color: #315845; border: 1px solid #c9d1c9; }
+.small { margin-left: 8px; padding: 6px 9px; font-size: 13px; }
+.error { padding: 12px 14px; border-radius: 8px; background: #fae8e5; color: #873d32; }
+.hint { color: #69766e; font-size: 14px; }
+@media (max-width: 640px) { .shell { margin: 2vh auto; padding: 16px; } .card { padding: 18px; } form { align-items: stretch; flex-direction: column; } input, select { width: 100%; } }
