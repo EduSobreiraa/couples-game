@@ -26,4 +26,10 @@ Em produção, configure `DATABASE_URL` para um PostgreSQL persistente, `DJANGO_
 
 Configure um alerta de cobrança na AWS e acompanhe o saldo dos créditos. Se eles acabarem, decida entre continuar pagando a AWS e migrar para a Oracle Always Free. Veja o [AWS Free Tier](https://aws.amazon.com/free/free-tier-faqs/) e os [recursos Always Free da Oracle](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm).
 
+## Instância de teste na AWS
+
+A primeira publicação está em [18-231-58-118.sslip.io](https://18-231-58-118.sslip.io/), na região São Paulo. A EC2 executa a imagem Docker do app e um Caddy que fornece HTTPS; o PostgreSQL fica no RDS sem acesso público. A porta 8000 não é exposta na EC2. O arquivo de ambiente de produção está em `~/.config/couples-game/production.env` na EC2, fora do Git e com permissão `600`. Ele contém `DATABASE_URL`, a chave secreta do Django e o hostname permitido. Os containers usam `--restart unless-stopped`, e os dados dos certificados ficam em volumes Docker.
+
+O nome `sslip.io` aponta para o IP público atual da EC2 sem exigir compra de domínio. Se a instância for parada e iniciada novamente, o IP pode mudar; nesse caso, atualize o nome no Caddy e em `DJANGO_ALLOWED_HOSTS` antes de compartilhar o novo link. Mantenha as portas 80 e 443 abertas para HTTPS e a porta 5432 do RDS restrita ao grupo de segurança da EC2.
+
 Para verificar localmente a interface servida pelo Django como em produção, ative `.venv` e execute `npm run test:e2e`. O comando compila o React, coleta os arquivos estáticos no Django e roda o teste de navegador na aplicação de mesma origem.
