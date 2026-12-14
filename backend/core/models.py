@@ -20,6 +20,7 @@ class CoupleInvite(models.Model):
 class Objective(models.Model):
     couple = models.ForeignKey(Couple, on_delete=models.CASCADE, related_name="objectives")
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="objectives")
+    art = models.CharField(max_length=16, blank=True, default="")
     name = models.CharField(max_length=160)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -49,6 +50,7 @@ class Task(models.Model):
 
     objective = models.ForeignKey(Objective, on_delete=models.CASCADE, related_name="tasks")
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="owned_tasks")
+    art = models.CharField(max_length=16, blank=True, default="")
     name = models.CharField(max_length=160)
     value = models.PositiveIntegerField()
     template = models.ForeignKey(ActivityTemplate, null=True, blank=True, on_delete=models.SET_NULL)

@@ -245,3 +245,23 @@ class AccountTests(TestCase):
         }, format="json")
         self.assertEqual(response.status_code, 400)
         self.assertEqual(self.client.get("/api/tasks/").data, [])
+
+    def test_partners_share_validated_objective_and_task_art(self):
+        ana = self.register("ana@example.com").data["token"]
+        bia = self.register("bia@example.com").data["token"]
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {ana}")
+        invite = self.client.post("/api/couple/invite/", {}, format="json").data
+        goal = self.client.post("/api/objectives/", {"name": "Ler", "art": "books"}, format="json").data
+        task = self.client.post("/api/tasks/", {
+            "objective_id": goal["id"], "name": "Capítulo", "value": 4, "art": "read-a",
+        }, format="json").data
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {bia}")
+        self.client.post("/api/couple/join/", {"code": invite["code"]}, format="json")
+        shared = self.client.get("/api/objectives/").data[0]
+        self.assertEqual(shared["art"], "books")
+        self.assertEqual(shared["tasks"][0]["art"], "read-a")
+        url = f"/api/tasks/{task['id']}/"
+        self.assertEqual(self.client.patch(url, {"art": "invalid"}, format="json").status_code, 400)
+        self.assertEqual(self.client.patch(url, {"art": "read-b"}, format="json").data["art"], "read-b")
+        updated = self.client.patch(f"/api/objectives/{goal['id']}/", {"name": "Livros"}, format="json")
+        self.assertEqual(updated.data["art"], "books")

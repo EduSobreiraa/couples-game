@@ -14,7 +14,7 @@ from django.db.utils import IntegrityError
 from django.db.models import Min
 from django.http import JsonResponse
 from django.utils import timezone
-from rest_framework import status
+from rest_framework import exceptions, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -117,9 +117,17 @@ def couple_status(request):
     return Response({"has_couple": True, "members": list(couple.members.values("id", "email"))})
 
 
+def selected_art(data, default=""):
+    art = data.get("art", default)
+    if art not in ("", "target", "gym", "books", "shoe", "plant", "guitar", "game", "paint", "pig",
+                   "read-a", "read-b", "run-a", "run-b", "lift-a", "lift-b"):
+        raise exceptions.ValidationError({"detail": "Escolha uma ilustração disponível."})
+    return art
+
+
 def task_data(task):
     return {"id": task.id, "objective_id": task.objective_id, "owner_id": task.owner_id,
-            "name": task.name, "value": task.value, "status": task.status,
+            "art": task.art, "name": task.name, "value": task.value, "status": task.status,
             "confirmed_at": task.confirmed_at}
 
 
@@ -139,7 +147,7 @@ def objectives(request, objective_id=None):
         owner = couple.members.filter(id=owner_id).first()
         if not name or not owner:
             return Response({"detail": "Informe um nome e um integrante como responsável."}, status=400)
-        objective = Objective.objects.create(couple=couple, owner=owner, name=name)
+        objective = Objective.objects.create(couple=couple, owner=owner, name=name, art=selected_art(request.data))
         return Response(objective_data(objective), status=201)
     if request.method == "PATCH":
         objective = couple.objectives.filter(id=objective_id).first()
@@ -152,13 +160,17 @@ def objectives(request, objective_id=None):
         if not name:
             return Response({"detail": "Informe o nome do objetivo."}, status=400)
         objective.name = name
-        objective.save(update_fields=["name"])
+        if "art" in request.data:
+            objective.art = selected_art(request.data)
+            objective.save(update_fields=["name", "art"])
+        else:
+            objective.save(update_fields=["name"])
         return Response(objective_data(objective))
     return Response([objective_data(item) for item in couple.objectives.all()])
 
 
 def objective_data(objective):
-    return {"id": objective.id, "owner_id": objective.owner_id, "name": objective.name,
+    return {"id": objective.id, "owner_id": objective.owner_id, "art": objective.art, "name": objective.name,
             "value": objective.value, "is_complete": objective.is_complete,
             "tasks": [task_data(task) for task in objective.tasks.all()]}
 
@@ -192,7 +204,8 @@ def tasks(request):
     name = name.strip()
     if not objective or not name or type(value) is not int or value < 0:
         return Response({"detail": "Objetivo, responsável, nome e valor válido são obrigatórios."}, status=400)
-    task = Task.objects.create(objective=objective, owner_id=owner_id, name=name, value=value, template=template)
+    task = Task.objects.create(objective=objective, owner_id=owner_id, name=name, value=value,
+                               template=template, art=selected_art(request.data))
     return Response(task_data(task), status=201)
 
 
@@ -223,6 +236,7 @@ def task_action(request, task_id, action=None):
             task.owner_id = owner_id
         if not task.name:
             return Response({"detail": "Informe o nome da tarefa."}, status=400)
+        task.art = selected_art(request.data, task.art)
         task.save()
     elif action == "submit":
         if task.owner_id != request.user.id or task.status != Task.Status.OPEN:

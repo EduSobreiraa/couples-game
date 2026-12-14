@@ -6,137 +6,164 @@ test("Django serves the built React application", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Um passo de cada vez." })).toBeVisible();
 });
 
+async function register(page, email) {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await page.getByLabel("E-mail").fill(email);
+  await page.getByLabel("Senha").fill("Uma-senha-forte-123");
+  await page.getByRole("button", { name: "Cadastrar" }).click();
+  await page.getByRole("heading", { name: "Comecem o espaço de vocês" }).waitFor();
+}
+
 async function pairedPartners(browser) {
   const suffix = `${Date.now()}@example.com`;
-  const firstContext = await browser.newContext();
-  const secondContext = await browser.newContext();
-  const first = await firstContext.newPage();
-  const second = await secondContext.newPage();
-
-  await first.goto("/");
-  await first.getByLabel("E-mail").nth(1).fill(`ana-${suffix}`);
-  await first.getByLabel("Senha").nth(1).fill("Uma-senha-forte-123");
-  await first.getByRole("button", { name: "Criar conta" }).click();
-  await first.getByRole("heading", { name: "Comecem o espaço de vocês" }).waitFor();
+  const first = await browser.newPage({ viewport: { width: 375, height: 812 } });
+  const second = await browser.newPage();
+  await register(first, `ana-${suffix}`);
   await first.getByRole("button", { name: "Criar convite" }).click();
-  await first.getByRole("heading", { name: "Convide sua parceira" }).waitFor();
-  const code = await first.locator(".card strong").last().innerText();
-
-  await second.goto("/");
-  await second.getByLabel("E-mail").nth(1).fill(`bia-${suffix}`);
-  await second.getByLabel("Senha").nth(1).fill("Outra-senha-forte-123");
-  await second.getByRole("button", { name: "Criar conta" }).click();
+  const code = await first.locator("code").innerText();
+  await register(second, `bia-${suffix}`);
   await second.getByLabel("Código de convite").fill(code);
   await second.getByRole("button", { name: "Entrar no espaço" }).click();
-
-  await second.getByRole("heading", { name: "Seus objetivos" }).waitFor();
+  await second.getByRole("heading", { name: "Nossa semana" }).waitFor();
+  await first.reload();
   return { first, second, suffix };
 }
 
-test("partners share and confirm a task", async ({ browser }) => {
-  const { first, second, suffix } = await pairedPartners(browser);
-  await first.getByPlaceholder("Ex.: Aprender inglês").fill("Criar rotina de exercícios");
-  await first.getByRole("button", { name: "Criar objetivo" }).click();
-  await first.getByRole("textbox", { name: "Objetivo" }).waitFor();
+const button = (page, name) => page.getByRole("button", { name, exact: true });
+const navigate = (page, name) => page.getByRole("link", { name, exact: true }).click();
+
+async function newGoal(page, name, art) {
+  await navigate(page, "Objetivos");
+  await button(page, "Novo objetivo").click();
+  await page.getByLabel("Nome do objetivo").fill(name);
+  await page.getByRole("radio", { name: art }).check();
+  await button(page, "Criar objetivo").click();
+  await page.getByRole("heading", { name }).waitFor();
+}
+
+test("partners edit, reopen and confirm an illustrated task on phone and desktop", async ({ browser }) => {
+  const { first, second } = await pairedPartners(browser);
+  await newGoal(first, "Treinar", "Halteres");
   await second.reload();
-  const refreshedGoal = second.locator(".goal").first();
-  await expect(refreshedGoal).toBeVisible();
-  await refreshedGoal.getByLabel("Responsável").selectOption({ label: "Eu" });
-  await refreshedGoal.getByLabel("Nova tarefa").fill("Caminhada");
-  await refreshedGoal.getByLabel("Pontos").fill("5");
-  await refreshedGoal.getByRole("button", { name: "Adicionar" }).click();
-  await refreshedGoal.getByText("Caminhada · 5 pontos · Aberta").waitFor();
+  await navigate(second, "Objetivos");
+  await second.getByRole("link", { name: /Treinar/ }).click();
+  await expect(second.getByRole("img", { name: "Halteres" })).toBeVisible();
+  await button(second, "Adicionar tarefa").click();
+  await second.getByLabel("Nome da tarefa").fill("Caminhada");
+  await second.getByLabel("Pontos", { exact: true }).fill("5");
+  await second.getByRole("radio", { name: "Ele correndo" }).check();
+  await button(second, "Adicionar").click();
+  await expect(second.getByText("Caminhada")).toBeVisible();
   await first.reload();
-  const firstGoal = first.locator(".goal").first();
-  await firstGoal.getByLabel("Editar tarefa").fill("Corrida");
-  await refreshedGoal.getByLabel("Objetivo", { exact: true }).fill("Exercícios");
-  await refreshedGoal.getByRole("button", { name: "Salvar nome" }).click();
-  await expect(refreshedGoal.getByLabel("Responsável pela tarefa")).toBeVisible();
-  await refreshedGoal.getByLabel("Responsável pela tarefa").selectOption({ label: "Minha parceira" });
-  await refreshedGoal.getByLabel("Editar pontos").fill("8");
-  await refreshedGoal.getByRole("button", { name: "Salvar", exact: true }).click();
-  await expect(refreshedGoal.getByText("8 pontos · Em andamento")).toBeVisible();
-
-  await firstGoal.getByRole("button", { name: "Salvar", exact: true }).click();
-  await expect(firstGoal.getByText("Corrida · 8 pontos · Aberta")).toBeVisible();
+  await button(first, "Editar tarefa").click();
+  await first.getByLabel("Nome da tarefa").fill("Corrida");
+  await button(second, "Editar objetivo").click();
+  await second.getByLabel("Nome do objetivo").fill("Exercícios");
+  await button(second, "Salvar objetivo").click();
+  await button(second, "Editar tarefa").click();
+  await second.getByLabel("Responsável").selectOption({ index: 1 });
+  await second.getByLabel("Pontos", { exact: true }).fill("8");
+  await button(second, "Salvar tarefa").click();
+  await expect(second.locator(".task")).toContainText("8 pts");
+  await button(first, "Salvar tarefa").click();
+  await expect(first.locator(".task")).toContainText("8 pts");
   await first.reload();
-  await expect(firstGoal.getByLabel("Objetivo", { exact: true })).toHaveValue("Exercícios");
-  await expect(firstGoal.locator(".task option:checked")).toHaveText("Eu");
-  await firstGoal.getByRole("button", { name: "Enviar para confirmação" }).click();
-  await firstGoal.getByText("Aguardando confirmação").waitFor();
-  await expect(firstGoal.getByLabel("Editar pontos")).toHaveCount(0);
-  await expect(first.getByText(`ana-${suffix}: 0 pontos`, { exact: true })).toBeVisible();
-
+  await expect(first.getByRole("heading", { name: "Exercícios" })).toBeVisible();
+  await expect(first.getByRole("img", { name: "Ele correndo" })).toBeVisible();
+  await button(first, "Enviar para confirmação").click();
+  await expect(first.getByText("Aguardando confirmação")).toBeVisible();
+  await expect(button(first, "Editar tarefa")).toHaveCount(0);
+  await navigate(second, "Início");
+  await button(second, "Reabrir").click();
+  await expect(second.getByText("Tudo em dia!")).toBeVisible();
+  await first.reload();
+  await button(first, "Editar tarefa").click();
+  await first.getByLabel("Pontos", { exact: true }).fill("6");
+  await button(first, "Salvar tarefa").click();
+  await expect(first.locator(".task")).toContainText("6 pts");
+  await button(first, "Enviar para confirmação").click();
+  await expect(first.getByText("Aguardando confirmação")).toBeVisible();
   await second.reload();
-  await refreshedGoal.getByRole("button", { name: "Reabrir" }).click();
-  await expect(refreshedGoal.getByText("Corrida · 8 pontos · Aberta")).toBeVisible();
+  await expect(second.locator(".scores b")).toHaveText(["0 pts", "0 pts"]);
+  await button(second, "Confirmar").click();
+  await expect(second.locator(".scores")).toContainText("6 pts");
   await first.reload();
-  await firstGoal.getByLabel("Editar pontos").fill("6");
-  await firstGoal.getByRole("button", { name: "Salvar", exact: true }).click();
-  await expect(firstGoal.getByText("Corrida · 6 pontos · Aberta")).toBeVisible();
-  await firstGoal.getByRole("button", { name: "Enviar para confirmação" }).click();
-  await firstGoal.getByText("Aguardando confirmação").waitFor();
-
-  await second.reload();
-  await refreshedGoal.getByRole("button", { name: "Confirmar" }).click();
-  await expect(refreshedGoal.getByText("Corrida · 6 pontos · Confirmada")).toBeVisible();
-  await expect(second.getByText(`bia-${suffix}: 0 pontos`, { exact: true })).toBeVisible();
-  await first.reload();
-  await expect(firstGoal.getByText("6 pontos · Concluído")).toBeVisible();
-  await expect(first.getByText(`ana-${suffix}: 6 pontos`, { exact: true })).toBeVisible();
-
-  await first.context().close();
-  await second.context().close();
+  await expect(first.locator(".task")).toContainText("Confirmada");
+  await expect(first.getByText("Concluído")).toBeVisible();
+  await navigate(first, "Placar");
+  await expect(first.locator(".scores").first()).toContainText("6 pts");
+  await expect(first.locator(".score").first()).toContainText("Eu");
+  await expect(first.locator(".score").last()).toContainText("0 pts");
+  expect(await first.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+  await first.close();
+  await second.close();
 });
 
-test("partners can read scores older than four weeks", async ({ page }) => {
-  const email = `ana-${Date.now()}@example.com`;
+test("partners can read scores older than four weeks", async ({ browser }) => {
+  const { first, second, suffix } = await pairedPartners(browser);
+  const emails = [`ana-${suffix}`, `bia-${suffix}`];
   const weeks = ["2026-12-07", "2026-11-30", "2026-11-23", "2026-11-16", "2026-11-09"];
-  await page.route("**/api/scores/weekly/", (route) => route.fulfill({
+  await first.route("**/api/scores/weekly/", route => route.fulfill({
     json: weeks.map((week_start, index) => ({
-      week_start,
-      scores: [{ email, points: index }, { email: "bia@example.com", points: 8 - index }],
+      week_start, scores: emails.map((email, i) => ({ email, points: i ? 8 - index : index })),
     })),
   }));
-  await page.goto("/");
-  await page.getByLabel("E-mail").nth(1).fill(email);
-  await page.getByLabel("Senha").nth(1).fill("Uma-senha-forte-123");
-  await page.getByRole("button", { name: "Criar conta" }).click();
-  await page.getByRole("button", { name: "Criar convite" }).click();
-  await expect(page.getByText("Semana de 07/12/2026")).toBeVisible();
-  await expect(page.getByText(`${email}: 0 pontos`)).toBeVisible();
-  await expect(page.getByText("bia@example.com: 8 pontos")).toBeVisible();
-  await page.getByText("Semanas anteriores").click();
-  await expect(page.getByText("Semana de 09/11/2026")).toBeVisible();
-  await expect(page.getByText(`${email}: 4 pontos`)).toBeVisible();
+  await navigate(first, "Placar");
+  await expect(first.locator(".scores")).toContainText("8 pts");
+  await expect(first.getByText(/07 a 13 dez/)).toBeVisible();
+  await expect(first.getByRole("row", { name: /09 a 15 nov/ }).getByRole("cell")).toHaveText(["4", "4"]);
+  await first.close();
+  await second.close();
 });
 
 test("partners reuse an activity without changing existing tasks", async ({ browser }) => {
   const { first, second } = await pairedPartners(browser);
-  await first.getByLabel("Novo objetivo").fill("Ler");
-  await first.getByRole("button", { name: "Criar objetivo" }).click();
-  await first.getByLabel("Atividade salva").waitFor();
-  const activities = first.locator("section").filter({ hasText: "Atividades que vocês repetem" });
-  await activities.getByLabel("Nome").fill("Livro");
-  await activities.getByLabel("Pontos").fill("5");
-  await activities.getByRole("button", { name: "Salvar atividade" }).click();
-  await first.getByLabel("Atividade salva").selectOption({ label: "Livro · 5 pontos" });
-  await expect(first.getByLabel("Nova tarefa")).toBeHidden();
-  await first.getByRole("button", { name: "Adicionar" }).click();
-  await expect(first.getByText("Livro · 5 pontos · Aberta")).toBeVisible();
-  await expect(first.getByLabel("Nova tarefa")).toBeVisible();
+  await navigate(first, "Objetivos");
+  await button(first, "Nova atividade").click();
+  await first.getByLabel("Nome da atividade").fill("Livro");
+  await first.getByLabel("Pontos", { exact: true }).fill("5");
+  await button(first, "Salvar atividade").click();
+  await expect(first.getByText("Livro", {exact:true})).toBeVisible();
+  await newGoal(first, "Ler", "Ela lendo");
+  await button(first, "Adicionar tarefa").click();
+  await first.getByLabel("Atividade salva").selectOption({ label: "Livro · 5 pts" });
+  await expect(first.getByLabel("Nome da tarefa")).toBeHidden();
+  await button(first, "Adicionar").click();
+  await expect(first.locator(".task")).toContainText("Livro5 pts");
 
-  await second.reload();
-  const template = second.locator(".template");
-  await template.getByLabel("Atividade").fill("Capítulo");
-  await template.getByLabel("Pontos").fill("9");
-  await template.getByRole("button", { name: "Salvar" }).click();
-  await second.getByLabel("Atividade salva").selectOption({ label: "Capítulo · 9 pontos" });
-  await second.getByRole("button", { name: "Adicionar" }).click();
-  await expect(second.getByText("14 pontos · Em andamento")).toBeVisible();
+  await navigate(second, "Objetivos");
+  await button(second, "Editar atividade").click();
+  await second.getByLabel("Nome da atividade").fill("Capítulo");
+  await second.getByLabel("Pontos", {exact:true}).fill("9");
+  await button(second, "Salvar atividade").click();
+  await expect(second.getByText("Capítulo")).toBeVisible();
+  await second.getByRole("link", { name: /Ler/ }).click();
+  await button(second, "Adicionar tarefa").click();
+  await second.getByLabel("Atividade salva").selectOption({ label: "Capítulo · 9 pts" });
+  await button(second, "Adicionar").click();
+  await expect(second.getByText(/2 tarefas · 14 pts/)).toBeVisible();
   await first.reload();
-  await expect(first.getByText("Livro · 5 pontos · Aberta")).toBeVisible();
-  await expect(first.getByText("Capítulo · 9 pontos · Aberta")).toBeVisible();
-  await first.context().close();
-  await second.context().close();
+  await expect(first.locator(".task")).toContainText(["Livro5 pts", "Capítulo9 pts"]);
+  await first.close();
+  await second.close();
+});
+
+test("keyboard users can close the picker, sign out and return to their space", async ({ page }) => {
+  const email = `edu-${Date.now()}@example.com`;
+  await register(page, email);
+  await button(page, "Criar convite").click();
+  await navigate(page, "Objetivos");
+  await button(page, "Novo objetivo").click();
+  await page.getByRole("radio", { name: "Livros" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("radio", { name: "Halteres" })).toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await button(page, "Minha conta").click();
+  await button(page, "Sair").click();
+  await page.getByLabel("E-mail").fill(email);
+  await page.getByLabel("Senha").fill("Uma-senha-forte-123");
+  await button(page, "Entrar").click();
+  await expect(page.getByRole("heading", { name: "Nossa semana" })).toBeVisible();
 });

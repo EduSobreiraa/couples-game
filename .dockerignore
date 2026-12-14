@@ -7,3 +7,6 @@ backend/staticfiles
 .env
 test-results
 playwright-report
+
+.scratch/
+src/art/Imagem do ChatGPT*.png

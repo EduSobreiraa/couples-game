@@ -10,3 +10,7 @@ dist/
 test-results/
 playwright-report/
 backend/staticfiles/
+
+.scratch/couples-goals-game/references/
+src/art/Imagem do ChatGPT*.png
+.scratch/couples-goals-game/preview/
