@@ -145,6 +145,15 @@ class AccountTests(TestCase):
         self.assertEqual(weekly[1]["week_start"], "2026-11-30")
         self.assertEqual(weekly[1]["scores"][0]["points"], 3)
 
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {first.data['token']}")
+        with patch("core.views.timezone.now", return_value=datetime(2026, 12, 28, 3, 0, tzinfo=datetime_timezone.utc)):
+            history = self.client.get("/api/scores/weekly/").data
+        self.assertEqual([week["week_start"] for week in history], [
+            "2026-12-28", "2026-12-21", "2026-12-14", "2026-12-07", "2026-11-30",
+        ])
+        self.assertEqual(history[-2:], weekly)
+        self.assertEqual([score["points"] for score in history[0]["scores"]], [0, 0])
+
     def test_partners_edit_tasks_and_share_objective_totals(self):
         ana = self.register("ana@example.com").data["token"]
         bia = self.register("bia@example.com").data["token"]

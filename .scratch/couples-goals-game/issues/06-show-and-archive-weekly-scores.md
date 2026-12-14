@@ -8,8 +8,10 @@
 
 **Status:** ready-for-agent
 
-- [ ] Each partner can see their current weekly points and their partner’s.
-- [ ] Past weekly scores remain visible after rollover.
-- [ ] Confirmed tasks are counted in the week when confirmation occurs.
-- [ ] Tests cover score calculation and confirmations around the week boundary.
-- [ ] Score history is presented in Brazilian Portuguese.
+**Implementation:** complete
+
+- [x] Each partner can see their current weekly points and their partner’s.
+- [x] Past weekly scores remain visible after rollover.
+- [x] Confirmed tasks are counted in the week when confirmation occurs.
+- [x] Tests cover score calculation and confirmations around the week boundary.
+- [x] Score history is presented in Brazilian Portuguese.

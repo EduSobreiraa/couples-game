@@ -63,6 +63,15 @@ function App() {
     <option key={member.id} value={member.id}>{member.id === myId ? "Eu" : "Minha parceira"}</option>
   );
 
+  const [currentWeek, ...previousWeeks] = data.weeks.map((week) => (
+    <div key={week.week_start}>
+      <h3>Semana de {new Date(`${week.week_start}T12:00:00`).toLocaleDateString("pt-BR")}</h3>
+      {week.scores.map((score) => (
+        <p key={score.email}>{score.email}: {score.points} {score.points === 1 ? "ponto" : "pontos"}</p>
+      ))}
+    </div>
+  ));
+
   return <main className="shell">
     <header><p className="eyebrow">NÓS DOIS</p><button className="quiet" onClick={signOut}>Sair</button></header>
     <h1>Planos que a gente realiza junto.</h1>
@@ -111,7 +120,14 @@ function App() {
         </form>
         {data.templates.map((item) => <form className="template" key={item.id} onSubmit={(e) => { e.preventDefault(); const form=e.currentTarget; act(() => api(`activity-templates/${item.id}/`, token, "PATCH", { name: form.name.value, value: Number(form.value.value) })); }}><label>Atividade<input name="name" defaultValue={item.name} required /></label><label>Pontos<input name="value" type="number" min="0" defaultValue={item.value} required /></label><button>Salvar</button></form>)}
       </section>
-      <section className="card"><h2>Pontos da semana</h2>{data.weeks.slice(0, 4).map((week) => <div key={week.week_start}><h3>Semana de {new Date(`${week.week_start}T12:00:00`).toLocaleDateString("pt-BR")}</h3>{week.scores.map((score) => <p key={score.email}>{score.email}: {score.points} pontos</p>)}</div>)}</section>
+      <section className="card">
+        <h2>Pontos da semana</h2>
+        {currentWeek}
+        {previousWeeks.length > 0 && <details>
+          <summary>Semanas anteriores</summary>
+          {previousWeeks}
+        </details>}
+      </section>
     </>}
   </main>;
 }

@@ -82,3 +82,25 @@ test("partners share and confirm a task", async ({ browser }) => {
   await firstContext.close();
   await secondContext.close();
 });
+
+test("partners can read scores older than four weeks", async ({ page }) => {
+  const email = `ana-${Date.now()}@example.com`;
+  const weeks = ["2026-12-07", "2026-11-30", "2026-11-23", "2026-11-16", "2026-11-09"];
+  await page.route("**/api/scores/weekly/", (route) => route.fulfill({
+    json: weeks.map((week_start, index) => ({
+      week_start,
+      scores: [{ email, points: index }, { email: "bia@example.com", points: 8 - index }],
+    })),
+  }));
+  await page.goto("/");
+  await page.getByLabel("E-mail").nth(1).fill(email);
+  await page.getByLabel("Senha").nth(1).fill("Uma-senha-forte-123");
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await page.getByRole("button", { name: "Criar convite" }).click();
+  await expect(page.getByText("Semana de 07/12/2026")).toBeVisible();
+  await expect(page.getByText(`${email}: 0 pontos`)).toBeVisible();
+  await expect(page.getByText("bia@example.com: 8 pontos")).toBeVisible();
+  await page.getByText("Semanas anteriores").click();
+  await expect(page.getByText("Semana de 09/11/2026")).toBeVisible();
+  await expect(page.getByText(`${email}: 4 pontos`)).toBeVisible();
+});
