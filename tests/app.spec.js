@@ -40,17 +40,20 @@ test("partners share and confirm a task", async ({ browser }) => {
   await refreshedGoal.getByLabel("Pontos").fill("5");
   await refreshedGoal.getByRole("button", { name: "Adicionar" }).click();
   await refreshedGoal.getByText("Caminhada · 5 pontos · Aberta").waitFor();
+  await first.reload();
+  const firstGoal = first.locator(".goal").first();
+  await firstGoal.getByLabel("Editar tarefa").fill("Corrida");
   await refreshedGoal.getByLabel("Objetivo", { exact: true }).fill("Exercícios");
   await refreshedGoal.getByRole("button", { name: "Salvar nome" }).click();
   await expect(refreshedGoal.getByLabel("Responsável pela tarefa")).toBeVisible();
   await refreshedGoal.getByLabel("Responsável pela tarefa").selectOption({ label: "Minha parceira" });
-  await refreshedGoal.getByLabel("Editar tarefa").fill("Corrida");
   await refreshedGoal.getByLabel("Editar pontos").fill("8");
   await refreshedGoal.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(refreshedGoal.getByText("8 pontos · Em andamento")).toBeVisible();
 
+  await firstGoal.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(firstGoal.getByText("Corrida · 8 pontos · Aberta")).toBeVisible();
   await first.reload();
-  const firstGoal = first.locator(".goal").first();
   await expect(firstGoal.getByLabel("Objetivo", { exact: true })).toHaveValue("Exercícios");
   await expect(firstGoal.locator(".task option:checked")).toHaveText("Eu");
   await firstGoal.getByRole("button", { name: "Enviar para confirmação" }).click();

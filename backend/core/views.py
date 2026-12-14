@@ -163,6 +163,10 @@ def objective_data(objective):
             "tasks": [task_data(task) for task in objective.tasks.all()]}
 
 
+def valid_task_owner(couple, owner_id):
+    return type(owner_id) is int and owner_id in couple.members.values_list("id", flat=True)
+
+
 @api_view(["GET", "POST"])
 def tasks(request):
     couple = couple_for(request.user)
@@ -173,19 +177,18 @@ def tasks(request):
     objective_id = request.data.get("objective_id")
     owner_id = request.data.get("owner_id", request.user.id)
     template_id = request.data.get("template_id")
-    if type(objective_id) is not int or type(owner_id) is not int or (template_id is not None and type(template_id) is not int):
+    if type(objective_id) is not int or not valid_task_owner(couple, owner_id) or (template_id is not None and type(template_id) is not int):
         return Response({"detail": "Objetivo, responsável ou atividade inválidos."}, status=400)
     objective = couple.objectives.filter(id=objective_id).first()
-    owner = couple.members.filter(id=owner_id).first()
     template = couple.activity_templates.filter(id=template_id).first() if template_id else None
     name = template.name if template else request.data.get("name", "")
     value = template.value if template else request.data.get("value")
     if not isinstance(name, str):
         return Response({"detail": "Informe um nome válido para a tarefa."}, status=400)
     name = name.strip()
-    if not objective or not owner or not name or type(value) is not int or value < 0:
+    if not objective or not name or type(value) is not int or value < 0:
         return Response({"detail": "Objetivo, responsável, nome e valor válido são obrigatórios."}, status=400)
-    task = Task.objects.create(objective=objective, owner=owner, name=name, value=value, template=template)
+    task = Task.objects.create(objective=objective, owner_id=owner_id, name=name, value=value, template=template)
     return Response(task_data(task), status=201)
 
 
@@ -211,7 +214,7 @@ def task_action(request, task_id, action=None):
             task.value = value
         if "owner_id" in request.data:
             owner_id = request.data["owner_id"]
-            if type(owner_id) is not int or owner_id not in couple.members.values_list("id", flat=True):
+            if not valid_task_owner(couple, owner_id):
                 return Response({"detail": "Escolha um responsável deste espaço."}, status=400)
             task.owner_id = owner_id
         if not task.name:

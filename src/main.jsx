@@ -82,16 +82,18 @@ function App() {
         </form>
         {data.objectives.map((goal) => <article className="goal" key={goal.id}><form className="inline" onSubmit={(e) => { e.preventDefault(); const form=e.currentTarget; act(() => api(`objectives/${goal.id}/`, token, "PATCH", { name: form.name.value })); }}><label>Objetivo<input name="name" defaultValue={goal.name} required /></label><button>Salvar nome</button></form><p>{goal.value} pontos · {goal.is_complete ? "Concluído" : "Em andamento"}</p>
           {goal.tasks.map((task) => <div className="task" key={task.id}><p>{task.name} · {task.value} pontos · {task.status === "complete" ? "Confirmada" : task.status === "pending" ? "Aguardando confirmação" : "Aberta"}</p>
-            {task.status === "open" && <><form onSubmit={(e) => {
+            {task.status === "open" && <><form key={JSON.stringify([task.name, task.value, task.owner_id])} onSubmit={(e) => {
               e.preventDefault();
               const fields = e.currentTarget.elements;
-              act(() => api(`tasks/${task.id}/`, token, "PATCH", {
-                name: fields.name.value, value: Number(fields.value.value), owner_id: Number(fields.owner_id.value),
-              }));
+              const changes = {};
+              if (fields.name.value !== task.name) changes.name = fields.name.value;
+              if (fields.value.valueAsNumber !== task.value) changes.value = fields.value.valueAsNumber;
+              if (Number(fields.owner_id.value) !== task.owner_id) changes.owner_id = Number(fields.owner_id.value);
+              act(() => api(`tasks/${task.id}/`, token, "PATCH", changes));
             }}>
               <label>Editar tarefa<input name="name" defaultValue={task.name} required /></label>
               <label>Editar pontos<input name="value" type="number" min="0" defaultValue={task.value} required /></label>
-              <label>Responsável pela tarefa<select key={task.owner_id} name="owner_id" defaultValue={task.owner_id}>{ownerOptions}</select></label>
+              <label>Responsável pela tarefa<select name="owner_id" defaultValue={task.owner_id}>{ownerOptions}</select></label>
               <button className="small">Salvar</button>
             </form>{task.owner_id === myId && <button className="small" onClick={() => act(() => api(`tasks/${task.id}/submit/`, token, "POST", {}))}>Enviar para confirmação</button>}</>}
             {task.status === "pending" && task.owner_id !== myId && <><button className="small" onClick={() => act(() => api(`tasks/${task.id}/confirm/`, token, "POST", {}))}>Confirmar</button><button className="small quiet" onClick={() => act(() => api(`tasks/${task.id}/reject/`, token, "POST", {}))}>Reabrir</button></>}
