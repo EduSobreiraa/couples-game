@@ -1,5 +1,5 @@
 import React from "react";
-import { Art, Banner } from "./Art";
+import { Art, Banner, GoalArt } from "./Art";
 
 export function SectionTitle({ children }) {
   return <h2 className="divider"><span>{children}</span></h2>;
@@ -145,9 +145,7 @@ export function Objective({ goal, edit, ...props }) {
   return <div className="spread detail">
     <section>
       <div className="title"><a aria-label="Voltar aos objetivos" href="#objetivos" className="icon">←</a><h1>Objetivos</h1></div>
-      {["books","gym","shoe"].includes(art) ?
-        <div role="img" aria-label={{books:"Livros", gym:"Halteres", shoe:"Tênis"}[art]} className={"still " + art} /> :
-        <Art id={art} />}
+      <GoalArt id={art} />
       <h2>{goal.name}</h2>
       <Progress goal={goal} />
       <button className="link" onClick={() => edit({kind:"objetivo", item:goal})}>Editar objetivo</button>

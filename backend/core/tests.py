@@ -265,3 +265,7 @@ class AccountTests(TestCase):
         self.assertEqual(self.client.patch(url, {"art": "read-b"}, format="json").data["art"], "read-b")
         updated = self.client.patch(f"/api/objectives/{goal['id']}/", {"name": "Livros"}, format="json")
         self.assertEqual(updated.data["art"], "books")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {ana}")
+        changed = self.client.patch(f"/api/objectives/{goal['id']}/", {"art": "read-a"}, format="json")
+        self.assertEqual(changed.status_code, 200)
+        self.assertEqual((changed.data["name"], changed.data["art"]), ("Livros", "read-a"))

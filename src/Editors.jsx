@@ -32,7 +32,7 @@ export function Editor({ editor, members, templates, save, busy }) {
     }
     if (item) {
       for (const key of Object.keys(values)) {
-        if (values[key] === item[key] && !objective) delete values[key];
+        if (values[key] === item[key]) delete values[key];
       }
       if (objective && values.art === art) delete values.art;
     }

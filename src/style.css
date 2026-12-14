@@ -155,3 +155,6 @@ html { scroll-padding-block:12px 108px }
   .board .banner h1 { margin-bottom:8px }
   .home .banner img { aspect-ratio:1.4 }
 }
+.picker .text-only { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.picker .text-only label { aspect-ratio:auto; min-height:48px; padding:5px; font-size:.83rem }
+.picker .text-only span { position:relative; pointer-events:none }

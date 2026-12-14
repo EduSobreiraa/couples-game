@@ -129,6 +129,7 @@ function Space({ token, email, signOut }) {
   const controls = { act, members, busy, edit };
   function save(values) {
     const { kind, item } = editor;
+    if (item && !Object.keys(values).length) return edit(null);
     act(paths[kind] + "/" + (item ? item.id + "/" : ""), values, item ? "PATCH" : "POST");
   }
 

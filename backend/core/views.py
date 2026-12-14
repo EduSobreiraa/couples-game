@@ -151,20 +151,22 @@ def objectives(request, objective_id=None):
         return Response(objective_data(objective), status=201)
     if request.method == "PATCH":
         objective = couple.objectives.filter(id=objective_id).first()
-        name = request.data.get("name", "")
-        if not isinstance(name, str):
-            return Response({"detail": "Informe o nome do objetivo."}, status=400)
-        name = name.strip()
         if not objective:
             return Response(status=404)
-        if not name:
-            return Response({"detail": "Informe o nome do objetivo."}, status=400)
-        objective.name = name
+        fields = []
+        if "name" in request.data:
+            name = request.data["name"]
+            if not isinstance(name, str) or not name.strip():
+                return Response({"detail": "Informe o nome do objetivo."}, status=400)
+            objective.name = name.strip()
+            fields.append("name")
         if "art" in request.data:
             objective.art = selected_art(request.data)
-            objective.save(update_fields=["name", "art"])
-        else:
-            objective.save(update_fields=["name"])
+            fields.append("art")
+        if not fields:
+            return Response({"detail": "Informe o nome do objetivo."}, status=400)
+        objective.save(update_fields=fields)
+        objective.refresh_from_db()
         return Response(objective_data(objective))
     return Response([objective_data(item) for item in couple.objectives.all()])
 

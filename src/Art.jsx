@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import objects from "./art/icons.webp";
+import characters from "./art/people.webp";
 import home from "./art/home.webp";
 import score from "./art/score.webp";
 
@@ -21,17 +23,26 @@ export function Art({ id, decorative = false }) {
     style={{backgroundPosition: `${index % 4 * 100 / 3}% ${Math.floor(index / 4) * (person ? 100 : 100 / 3)}%`}} />;
 }
 
+export function GoalArt({ id }) {
+  if (["books", "gym", "shoe"].includes(id)) {
+    return <div role="img" aria-label={choices[id]} className={"still " + id} />;
+  }
+  return <Art id={id} />;
+}
+
 export function IllustrationPicker({ initial, inherited }) {
   const [selected, select] = useState(initial);
+  const [textOnly, setTextOnly] = useState(false);
   const options = Object.entries(choices);
   if (inherited) options.unshift(["", "Usar a do objetivo"]);
   return <fieldset className="picker">
     <legend>Ilustração</legend>
-    <div>{options.map(([id, label]) =>
+    {[objects, characters].map(src => <img key={src} hidden alt="" src={src} onError={() => setTextOnly(true)} />)}
+    <div className={textOnly ? "text-only" : ""}>{options.map(([id, label]) =>
       <label key={id} title={label}>
         <input type="radio" name="art" value={id} aria-label={label}
           checked={selected === id} onChange={() => select(id)} />
-        <Art id={id || inherited} decorative />
+        {textOnly ? <span>{label}</span> : <Art id={id || inherited} decorative />}
       </label>
     )}</div>
     <small>{choices[selected] || "Usar a do objetivo"}</small>

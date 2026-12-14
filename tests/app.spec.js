@@ -56,11 +56,17 @@ test("partners edit, reopen and confirm an illustrated task on phone and desktop
   await button(second, "Adicionar").click();
   await expect(second.getByText("Caminhada")).toBeVisible();
   await first.reload();
-  await button(first, "Editar tarefa").click();
-  await first.getByLabel("Nome da tarefa").fill("Corrida");
+  await button(first, "Editar objetivo").click();
+  await first.getByRole("radio", { name: "Tênis" }).check();
   await button(second, "Editar objetivo").click();
   await second.getByLabel("Nome do objetivo").fill("Exercícios");
   await button(second, "Salvar objetivo").click();
+  await expect(second.getByRole("heading", { name: "Exercícios" })).toBeVisible();
+  await button(first, "Salvar objetivo").click();
+  await expect(first.getByRole("heading", { name: "Exercícios" })).toBeVisible();
+  await expect(first.getByRole("img", { name: "Tênis" })).toBeVisible();
+  await button(first, "Editar tarefa").click();
+  await first.getByLabel("Nome da tarefa").fill("Corrida");
   await button(second, "Editar tarefa").click();
   await second.getByLabel("Responsável").selectOption({ index: 1 });
   await second.getByLabel("Pontos", { exact: true }).fill("8");
@@ -150,11 +156,13 @@ test("partners reuse an activity without changing existing tasks", async ({ brow
 });
 
 test("keyboard users can close the picker, sign out and return to their space", async ({ page }) => {
+  await page.route("**/*.webp", route => route.abort());
   const email = `edu-${Date.now()}@example.com`;
   await register(page, email);
   await button(page, "Criar convite").click();
   await navigate(page, "Objetivos");
   await button(page, "Novo objetivo").click();
+  await expect(page.getByText("Ele treinando", { exact: true })).toBeVisible();
   await page.getByRole("radio", { name: "Livros" }).focus();
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("radio", { name: "Halteres" })).toBeChecked();
