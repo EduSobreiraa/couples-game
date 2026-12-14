@@ -58,12 +58,26 @@ test("partners share and confirm a task", async ({ browser }) => {
   await expect(firstGoal.locator(".task option:checked")).toHaveText("Eu");
   await firstGoal.getByRole("button", { name: "Enviar para confirmação" }).click();
   await firstGoal.getByText("Aguardando confirmação").waitFor();
+  await expect(firstGoal.getByLabel("Editar pontos")).toHaveCount(0);
+  await expect(first.getByText(`ana-${suffix}: 0 pontos`, { exact: true })).toBeVisible();
+
+  await second.reload();
+  await refreshedGoal.getByRole("button", { name: "Reabrir" }).click();
+  await expect(refreshedGoal.getByText("Corrida · 8 pontos · Aberta")).toBeVisible();
+  await first.reload();
+  await firstGoal.getByLabel("Editar pontos").fill("6");
+  await firstGoal.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(firstGoal.getByText("Corrida · 6 pontos · Aberta")).toBeVisible();
+  await firstGoal.getByRole("button", { name: "Enviar para confirmação" }).click();
+  await firstGoal.getByText("Aguardando confirmação").waitFor();
 
   await second.reload();
   await refreshedGoal.getByRole("button", { name: "Confirmar" }).click();
-  await expect(refreshedGoal.getByText("Corrida · 8 pontos · Confirmada")).toBeVisible();
+  await expect(refreshedGoal.getByText("Corrida · 6 pontos · Confirmada")).toBeVisible();
+  await expect(second.getByText(`bia-${suffix}: 0 pontos`, { exact: true })).toBeVisible();
   await first.reload();
-  await expect(firstGoal.getByText("8 pontos · Concluído")).toBeVisible();
+  await expect(firstGoal.getByText("6 pontos · Concluído")).toBeVisible();
+  await expect(first.getByText(`ana-${suffix}: 6 pontos`, { exact: true })).toBeVisible();
 
   await firstContext.close();
   await secondContext.close();

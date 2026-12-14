@@ -175,3 +175,42 @@ class AccountTests(TestCase):
         self.assertEqual(saved["value"], 8)
         self.assertFalse(saved["is_complete"])
         self.assertIn("Capítulo", [item["name"] for item in saved["tasks"]])
+
+    def test_only_partner_confirmation_scores_the_corrected_task_once(self):
+        owner = self.register("ana@example.com").data["token"]
+        partner = self.register("bia@example.com").data["token"]
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {owner}")
+        invite = self.client.post("/api/couple/invite/", {}, format="json").data
+        goal = self.client.post("/api/objectives/", {"name": "Estudar"}, format="json").data
+        task = self.client.post("/api/tasks/", {
+            "objective_id": goal["id"], "name": "Revisar", "value": 4,
+        }, format="json").data
+        url = f"/api/tasks/{task['id']}/"
+
+        def scores():
+            week = self.client.get("/api/scores/weekly/").data[0]
+            return {score["email"]: score["points"] for score in week["scores"]}
+
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {partner}")
+        self.client.post("/api/couple/join/", {"code": invite["code"]}, format="json")
+        self.assertEqual(self.client.post(url + "submit/").status_code, 400)
+
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {owner}")
+        self.assertEqual(self.client.post(url + "submit/").data["status"], "pending")
+        self.assertEqual(self.client.patch(url, {"value": 7}, format="json").status_code, 400)
+        self.assertEqual(self.client.post(url + "confirm/").status_code, 400)
+        self.assertEqual(self.client.post(url + "reject/").status_code, 400)
+        self.assertEqual(scores(), {"ana@example.com": 0, "bia@example.com": 0})
+
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {partner}")
+        self.assertEqual(self.client.post(url + "reject/").data["status"], "open")
+        self.assertEqual(scores(), {"ana@example.com": 0, "bia@example.com": 0})
+
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {owner}")
+        self.assertEqual(self.client.patch(url, {"value": 7}, format="json").status_code, 200)
+        self.assertEqual(self.client.post(url + "submit/").data["status"], "pending")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {partner}")
+        self.assertEqual(self.client.post(url + "confirm/").data["status"], "complete")
+        self.assertEqual(self.client.post(url + "confirm/").status_code, 400)
+        self.assertEqual(self.client.patch(url, {"value": 9}, format="json").status_code, 400)
+        self.assertEqual(scores(), {"ana@example.com": 7, "bia@example.com": 0})

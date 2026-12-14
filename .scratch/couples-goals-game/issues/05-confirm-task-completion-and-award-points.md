@@ -8,9 +8,11 @@
 
 **Status:** ready-for-agent
 
-- [ ] The task owner can submit a task for confirmation.
-- [ ] The other partner can confirm or reject the submission.
-- [ ] A rejected task stays open for correction and resubmission.
-- [ ] The owner can correct a submitted task only after it is reopened.
-- [ ] Points are credited only after partner confirmation.
-- [ ] API behavior and browser acceptance tests cover the task lifecycle and score result.
+**Implementation:** complete
+
+- [x] The task owner can submit a task for confirmation.
+- [x] The other partner can confirm or reject the submission.
+- [x] A rejected task stays open for correction and resubmission.
+- [x] The owner can correct a submitted task only after it is reopened.
+- [x] Points are credited only after partner confirmation.
+- [x] API behavior and browser acceptance tests cover the task lifecycle and score result.
