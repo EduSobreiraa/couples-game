@@ -57,6 +57,12 @@ function App() {
     localStorage.removeItem("token"); localStorage.removeItem("email"); setToken("");
   };
 
+  const members = data.couple?.members ?? [];
+  const myId = members.find((member) => member.email === email)?.id;
+  const ownerOptions = members.map((member) =>
+    <option key={member.id} value={member.id}>{member.id === myId ? "Eu" : "Minha parceira"}</option>
+  );
+
   return <main className="shell">
     <header><p className="eyebrow">NÓS DOIS</p><button className="quiet" onClick={signOut}>Sair</button></header>
     <h1>Planos que a gente realiza junto.</h1>
@@ -76,12 +82,23 @@ function App() {
         </form>
         {data.objectives.map((goal) => <article className="goal" key={goal.id}><form className="inline" onSubmit={(e) => { e.preventDefault(); const form=e.currentTarget; act(() => api(`objectives/${goal.id}/`, token, "PATCH", { name: form.name.value })); }}><label>Objetivo<input name="name" defaultValue={goal.name} required /></label><button>Salvar nome</button></form><p>{goal.value} pontos · {goal.is_complete ? "Concluído" : "Em andamento"}</p>
           {goal.tasks.map((task) => <div className="task" key={task.id}><p>{task.name} · {task.value} pontos · {task.status === "complete" ? "Confirmada" : task.status === "pending" ? "Aguardando confirmação" : "Aberta"}</p>
-            {task.status === "open" && <><form onSubmit={(e) => { e.preventDefault(); const form=e.currentTarget; act(() => api(`tasks/${task.id}/`, token, "PATCH", { name: form.name.value, value: Number(form.value.value) })); }}><label>Editar tarefa<input name="name" defaultValue={task.name} required /></label><label>Pontos<input name="value" type="number" min="0" defaultValue={task.value} required /></label><button className="small">Salvar</button></form>{task.owner_id === data.couple.members.find((m) => m.email===email)?.id && <button className="small" onClick={() => act(() => api(`tasks/${task.id}/submit/`, token, "POST", {}))}>Enviar para confirmação</button>}</>}
-            {task.status === "pending" && task.owner_id !== data.couple.members.find((m) => m.email===email)?.id && <><button className="small" onClick={() => act(() => api(`tasks/${task.id}/confirm/`, token, "POST", {}))}>Confirmar</button><button className="small quiet" onClick={() => act(() => api(`tasks/${task.id}/reject/`, token, "POST", {}))}>Reabrir</button></>}
+            {task.status === "open" && <><form onSubmit={(e) => {
+              e.preventDefault();
+              const fields = e.currentTarget.elements;
+              act(() => api(`tasks/${task.id}/`, token, "PATCH", {
+                name: fields.name.value, value: Number(fields.value.value), owner_id: Number(fields.owner_id.value),
+              }));
+            }}>
+              <label>Editar tarefa<input name="name" defaultValue={task.name} required /></label>
+              <label>Editar pontos<input name="value" type="number" min="0" defaultValue={task.value} required /></label>
+              <label>Responsável pela tarefa<select key={task.owner_id} name="owner_id" defaultValue={task.owner_id}>{ownerOptions}</select></label>
+              <button className="small">Salvar</button>
+            </form>{task.owner_id === myId && <button className="small" onClick={() => act(() => api(`tasks/${task.id}/submit/`, token, "POST", {}))}>Enviar para confirmação</button>}</>}
+            {task.status === "pending" && task.owner_id !== myId && <><button className="small" onClick={() => act(() => api(`tasks/${task.id}/confirm/`, token, "POST", {}))}>Confirmar</button><button className="small quiet" onClick={() => act(() => api(`tasks/${task.id}/reject/`, token, "POST", {}))}>Reabrir</button></>}
           </div>)}
           <form onSubmit={(e) => { e.preventDefault(); const form=e.currentTarget; const templateId=form.template_id.value; const body=templateId ? { objective_id: goal.id, template_id: Number(templateId), owner_id: Number(form.owner_id.value) } : { objective_id: goal.id, name: form.name.value, value: Number(form.value.value), owner_id: Number(form.owner_id.value) }; act(() => api("tasks/", token, "POST", body)).then((saved) => { if (saved) form.reset(); }); }}>
             <label>Atividade salva<select name="template_id"><option value="">Criar tarefa personalizada</option>{data.templates.map((item) => <option value={item.id} key={item.id}>{item.name} · {item.value} pontos</option>)}</select></label>
-            <label>Responsável<select name="owner_id" defaultValue={data.couple.members.find((m) => m.email===email)?.id}>{data.couple.members.map((member) => <option value={member.id} key={member.id}>{member.id === data.couple.members.find((m) => m.email===email)?.id ? "Eu" : "Minha parceira"}</option>)}</select></label>
+            <label>Responsável<select name="owner_id" defaultValue={myId}>{ownerOptions}</select></label>
             <label>Nova tarefa<input name="name" /></label><label>Pontos<input name="value" type="number" min="0" defaultValue="1" /></label><button>Adicionar</button>
           </form>
         </article>)}

@@ -190,9 +190,10 @@ def tasks(request):
 
 
 @api_view(["PATCH", "POST"])
+@transaction.atomic
 def task_action(request, task_id, action=None):
     couple = couple_for(request.user)
-    task = Task.objects.filter(id=task_id, objective__couple=couple).first()
+    task = Task.objects.select_for_update().filter(id=task_id, objective__couple=couple).first()
     if not task:
         return Response(status=404)
     if action is None:
@@ -208,6 +209,11 @@ def task_action(request, task_id, action=None):
             if type(value) is not int or value < 0:
                 return Response({"detail": "O valor deve ser um inteiro não negativo."}, status=400)
             task.value = value
+        if "owner_id" in request.data:
+            owner_id = request.data["owner_id"]
+            if type(owner_id) is not int or owner_id not in couple.members.values_list("id", flat=True):
+                return Response({"detail": "Escolha um responsável deste espaço."}, status=400)
+            task.owner_id = owner_id
         if not task.name:
             return Response({"detail": "Informe o nome da tarefa."}, status=400)
         task.save()

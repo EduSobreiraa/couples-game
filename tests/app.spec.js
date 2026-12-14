@@ -40,14 +40,27 @@ test("partners share and confirm a task", async ({ browser }) => {
   await refreshedGoal.getByLabel("Pontos").fill("5");
   await refreshedGoal.getByRole("button", { name: "Adicionar" }).click();
   await refreshedGoal.getByText("Caminhada · 5 pontos · Aberta").waitFor();
-  await refreshedGoal.getByRole("button", { name: "Enviar para confirmação" }).click();
-  await refreshedGoal.getByText("Aguardando confirmação").waitFor();
+  await refreshedGoal.getByLabel("Objetivo", { exact: true }).fill("Exercícios");
+  await refreshedGoal.getByRole("button", { name: "Salvar nome" }).click();
+  await expect(refreshedGoal.getByLabel("Responsável pela tarefa")).toBeVisible();
+  await refreshedGoal.getByLabel("Responsável pela tarefa").selectOption({ label: "Minha parceira" });
+  await refreshedGoal.getByLabel("Editar tarefa").fill("Corrida");
+  await refreshedGoal.getByLabel("Editar pontos").fill("8");
+  await refreshedGoal.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(refreshedGoal.getByText("8 pontos · Em andamento")).toBeVisible();
 
   await first.reload();
   const firstGoal = first.locator(".goal").first();
-  await firstGoal.getByRole("button", { name: "Confirmar" }).click();
-  await expect(firstGoal.getByText("Caminhada · 5 pontos · Confirmada")).toBeVisible();
-  await expect(first.getByText("5 pontos").last()).toBeVisible();
+  await expect(firstGoal.getByLabel("Objetivo", { exact: true })).toHaveValue("Exercícios");
+  await expect(firstGoal.locator(".task option:checked")).toHaveText("Eu");
+  await firstGoal.getByRole("button", { name: "Enviar para confirmação" }).click();
+  await firstGoal.getByText("Aguardando confirmação").waitFor();
+
+  await second.reload();
+  await refreshedGoal.getByRole("button", { name: "Confirmar" }).click();
+  await expect(refreshedGoal.getByText("Corrida · 8 pontos · Confirmada")).toBeVisible();
+  await first.reload();
+  await expect(firstGoal.getByText("8 pontos · Concluído")).toBeVisible();
 
   await firstContext.close();
   await secondContext.close();

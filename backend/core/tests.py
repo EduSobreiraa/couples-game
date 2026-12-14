@@ -144,3 +144,34 @@ class AccountTests(TestCase):
         self.assertEqual(weekly[0]["scores"][0]["points"], 5)
         self.assertEqual(weekly[1]["week_start"], "2026-11-30")
         self.assertEqual(weekly[1]["scores"][0]["points"], 3)
+
+    def test_partners_edit_tasks_and_share_objective_totals(self):
+        ana = self.register("ana@example.com").data["token"]
+        bia = self.register("bia@example.com").data["token"]
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {ana}")
+        invite = self.client.post("/api/couple/invite/", {}, format="json").data
+        goal = self.client.post("/api/objectives/", {"name": "Ler"}, format="json").data
+        self.assertFalse(goal["is_complete"])
+        task = self.client.post("/api/tasks/", {
+            "objective_id": goal["id"], "name": "Livro", "value": 2,
+        }, format="json").data
+
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {bia}")
+        self.client.post("/api/couple/join/", {"code": invite["code"]}, format="json")
+        other = self.client.post("/api/tasks/", {
+            "objective_id": goal["id"], "name": "Artigo", "value": 3,
+        }, format="json").data
+        url = f"/api/tasks/{task['id']}/"
+        edited = self.client.patch(url, {
+            "name": "Capítulo", "owner_id": other["owner_id"], "value": 5,
+        }, format="json")
+        self.assertEqual(edited.data["owner_id"], other["owner_id"])
+        self.assertEqual(self.client.patch(url, {"owner_id": -1, "value": 99}, format="json").status_code, 400)
+        self.client.post(url + "submit/", {}, format="json")
+
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {ana}")
+        self.assertEqual(self.client.post(url + "confirm/", {}, format="json").status_code, 200)
+        saved = self.client.get("/api/objectives/").data[0]
+        self.assertEqual(saved["value"], 8)
+        self.assertFalse(saved["is_complete"])
+        self.assertIn("Capítulo", [item["name"] for item in saved["tasks"]])

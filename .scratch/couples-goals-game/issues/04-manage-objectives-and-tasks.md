@@ -8,9 +8,11 @@
 
 **Status:** ready-for-agent
 
-- [ ] Either partner can create and edit objectives and their tasks.
-- [ ] A task records its owner and point value.
-- [ ] Objective value reflects the sum of task values.
-- [ ] An objective is complete when all its tasks are complete and remains visible afterward.
-- [ ] Changes persist across devices and user-facing text is Brazilian Portuguese.
-- [ ] API behavior and browser acceptance tests cover the objective and task flows.
+**Implementation:** complete
+
+- [x] Either partner can create and edit objectives and their tasks.
+- [x] A task records its owner and point value.
+- [x] Objective value reflects the sum of task values.
+- [x] An objective is complete when all its tasks are complete and remains visible afterward.
+- [x] Changes persist across devices and user-facing text is Brazilian Portuguese.
+- [x] API behavior and browser acceptance tests cover the objective and task flows.
