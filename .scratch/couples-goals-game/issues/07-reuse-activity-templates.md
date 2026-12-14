@@ -8,9 +8,11 @@
 
 **Status:** ready-for-agent
 
-- [ ] Either partner can create and edit shared activity templates.
-- [ ] Using a template creates an independent task attached to a chosen objective.
-- [ ] Each task keeps the template name and point value as they were when it was created.
-- [ ] Later template edits affect future tasks only.
-- [ ] Each generated task follows the existing confirmation and scoring flow.
-- [ ] API behavior and browser acceptance tests cover repeated template use and resulting tasks.
+**Implementation:** complete
+
+- [x] Either partner can create and edit shared activity templates.
+- [x] Using a template creates an independent task attached to a chosen objective.
+- [x] Each task keeps the template name and point value as they were when it was created.
+- [x] Later template edits affect future tasks only.
+- [x] Each generated task follows the existing confirmation and scoring flow.
+- [x] API behavior and browser acceptance tests cover repeated template use and resulting tasks.

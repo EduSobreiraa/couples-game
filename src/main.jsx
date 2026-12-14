@@ -107,11 +107,8 @@ function App() {
             </form>{task.owner_id === myId && <button className="small" onClick={() => act(() => api(`tasks/${task.id}/submit/`, token, "POST", {}))}>Enviar para confirmação</button>}</>}
             {task.status === "pending" && task.owner_id !== myId && <><button className="small" onClick={() => act(() => api(`tasks/${task.id}/confirm/`, token, "POST", {}))}>Confirmar</button><button className="small quiet" onClick={() => act(() => api(`tasks/${task.id}/reject/`, token, "POST", {}))}>Reabrir</button></>}
           </div>)}
-          <form onSubmit={(e) => { e.preventDefault(); const form=e.currentTarget; const templateId=form.template_id.value; const body=templateId ? { objective_id: goal.id, template_id: Number(templateId), owner_id: Number(form.owner_id.value) } : { objective_id: goal.id, name: form.name.value, value: Number(form.value.value), owner_id: Number(form.owner_id.value) }; act(() => api("tasks/", token, "POST", body)).then((saved) => { if (saved) form.reset(); }); }}>
-            <label>Atividade salva<select name="template_id"><option value="">Criar tarefa personalizada</option>{data.templates.map((item) => <option value={item.id} key={item.id}>{item.name} · {item.value} pontos</option>)}</select></label>
-            <label>Responsável<select name="owner_id" defaultValue={myId}>{ownerOptions}</select></label>
-            <label>Nova tarefa<input name="name" /></label><label>Pontos<input name="value" type="number" min="0" defaultValue="1" /></label><button>Adicionar</button>
-          </form>
+          <NewTask templates={data.templates} myId={myId} ownerOptions={ownerOptions}
+            onAdd={(task) => act(() => api("tasks/", token, "POST", { objective_id: goal.id, ...task }))} />
         </article>)}
       </section>
       <section className="card"><h2>Atividades que vocês repetem</h2>
@@ -130,6 +127,35 @@ function App() {
       </section>
     </>}
   </main>;
+}
+
+function NewTask({ templates, myId, ownerOptions, onAdd }) {
+  const [templateId, setTemplateId] = useState("");
+  async function submit(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = form.elements;
+    const task = templateId
+      ? { template_id: Number(templateId) }
+      : { name: fields.name.value, value: fields.value.valueAsNumber };
+    if (await onAdd({ ...task, owner_id: Number(fields.owner_id.value) })) {
+      setTemplateId("");
+      form.reset();
+    }
+  }
+
+  return <form onSubmit={submit}>
+    <label>Atividade salva<select value={templateId} onChange={(event) => setTemplateId(event.target.value)}>
+      <option value="">Criar tarefa personalizada</option>
+      {templates.map((item) => <option value={item.id} key={item.id}>{item.name} · {item.value} pontos</option>)}
+    </select></label>
+    <label>Responsável<select name="owner_id" defaultValue={myId}>{ownerOptions}</select></label>
+    <fieldset disabled={!!templateId} style={{ display: templateId ? "none" : "contents" }}>
+      <label>Nova tarefa<input name="name" required /></label>
+      <label>Pontos<input name="value" type="number" min="0" defaultValue="1" required /></label>
+    </fieldset>
+    <button>Adicionar</button>
+  </form>;
 }
 
 function Auth({ error, onLogin, onRegister }) {

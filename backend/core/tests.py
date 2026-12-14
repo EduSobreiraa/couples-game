@@ -84,7 +84,6 @@ class AccountTests(TestCase):
         self.client.post(f"/api/tasks/{task['id']}/submit/", {}, format="json")
         self.client.credentials(HTTP_AUTHORIZATION=f"Token {second.data['token']}")
         confirmed = self.client.post(f"/api/tasks/{task['id']}/confirm/", {}, format="json")
-        self.client.credentials(HTTP_AUTHORIZATION=f"Token {first.data['token']}")
         self.client.patch(f"/api/activity-templates/{template['id']}/", {"name": "Estudo", "value": 9}, format="json")
         task_after = self.client.get("/api/tasks/").data[0]
         objective_after = self.client.get("/api/objectives/").data[0]
@@ -94,6 +93,18 @@ class AccountTests(TestCase):
         self.assertEqual((task_after["name"], task_after["value"]), ("Estudar sessão", 5))
         self.assertEqual((objective_after["value"], objective_after["is_complete"]), (5, True))
         self.assertEqual(weekly[0]["scores"][0]["points"], 5)
+
+        repeated = self.client.post("/api/tasks/", {
+            "objective_id": objective["id"], "template_id": template["id"],
+        }, format="json").data
+        self.assertNotEqual(repeated["id"], task["id"])
+        self.assertEqual((repeated["name"], repeated["value"], repeated["status"]), ("Estudo", 9, "open"))
+        self.client.post(f"/api/tasks/{repeated['id']}/submit/", {}, format="json")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {first.data['token']}")
+        self.client.post(f"/api/tasks/{repeated['id']}/confirm/", {}, format="json")
+        scores = self.client.get("/api/scores/weekly/").data[0]["scores"]
+        self.assertEqual({s["email"]: s["points"] for s in scores}, {"ana@example.com": 5, "bia@example.com": 9})
+        self.assertEqual(self.client.get("/api/objectives/").data[0]["value"], 14)
 
     def test_rejected_task_returns_to_open_and_other_couple_cannot_read_it(self):
         first = self.register("ana@example.com")
@@ -223,3 +234,14 @@ class AccountTests(TestCase):
         self.assertEqual(self.client.post(url + "confirm/").status_code, 400)
         self.assertEqual(self.client.patch(url, {"value": 9}, format="json").status_code, 400)
         self.assertEqual(scores(), {"ana@example.com": 7, "bia@example.com": 0})
+
+    def test_missing_template_does_not_create_a_custom_task(self):
+        token = self.register("ana@example.com").data["token"]
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token}")
+        self.client.post("/api/couple/invite/", {}, format="json")
+        goal = self.client.post("/api/objectives/", {"name": "Ler"}, format="json").data
+        response = self.client.post("/api/tasks/", {
+            "objective_id": goal["id"], "template_id": 999, "name": "Livro", "value": 5,
+        }, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.client.get("/api/tasks/").data, [])

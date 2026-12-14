@@ -180,7 +180,11 @@ def tasks(request):
     if type(objective_id) is not int or not valid_task_owner(couple, owner_id) or (template_id is not None and type(template_id) is not int):
         return Response({"detail": "Objetivo, responsável ou atividade inválidos."}, status=400)
     objective = couple.objectives.filter(id=objective_id).first()
-    template = couple.activity_templates.filter(id=template_id).first() if template_id else None
+    template = None
+    if template_id is not None:
+        template = couple.activity_templates.filter(id=template_id).first()
+        if not template:
+            return Response({"detail": "Escolha uma atividade salva neste espaço."}, status=400)
     name = template.name if template else request.data.get("name", "")
     value = template.value if template else request.data.get("value")
     if not isinstance(name, str):

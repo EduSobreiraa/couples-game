@@ -6,7 +6,7 @@ test("Django serves the built React application", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Um passo de cada vez." })).toBeVisible();
 });
 
-test("partners share and confirm a task", async ({ browser }) => {
+async function pairedPartners(browser) {
   const suffix = `${Date.now()}@example.com`;
   const firstContext = await browser.newContext();
   const secondContext = await browser.newContext();
@@ -29,6 +29,12 @@ test("partners share and confirm a task", async ({ browser }) => {
   await second.getByLabel("Código de convite").fill(code);
   await second.getByRole("button", { name: "Entrar no espaço" }).click();
 
+  await second.getByRole("heading", { name: "Seus objetivos" }).waitFor();
+  return { first, second, suffix };
+}
+
+test("partners share and confirm a task", async ({ browser }) => {
+  const { first, second, suffix } = await pairedPartners(browser);
   await first.getByPlaceholder("Ex.: Aprender inglês").fill("Criar rotina de exercícios");
   await first.getByRole("button", { name: "Criar objetivo" }).click();
   await first.getByRole("textbox", { name: "Objetivo" }).waitFor();
@@ -79,8 +85,8 @@ test("partners share and confirm a task", async ({ browser }) => {
   await expect(firstGoal.getByText("6 pontos · Concluído")).toBeVisible();
   await expect(first.getByText(`ana-${suffix}: 6 pontos`, { exact: true })).toBeVisible();
 
-  await firstContext.close();
-  await secondContext.close();
+  await first.context().close();
+  await second.context().close();
 });
 
 test("partners can read scores older than four weeks", async ({ page }) => {
@@ -103,4 +109,34 @@ test("partners can read scores older than four weeks", async ({ page }) => {
   await page.getByText("Semanas anteriores").click();
   await expect(page.getByText("Semana de 09/11/2026")).toBeVisible();
   await expect(page.getByText(`${email}: 4 pontos`)).toBeVisible();
+});
+
+test("partners reuse an activity without changing existing tasks", async ({ browser }) => {
+  const { first, second } = await pairedPartners(browser);
+  await first.getByLabel("Novo objetivo").fill("Ler");
+  await first.getByRole("button", { name: "Criar objetivo" }).click();
+  await first.getByLabel("Atividade salva").waitFor();
+  const activities = first.locator("section").filter({ hasText: "Atividades que vocês repetem" });
+  await activities.getByLabel("Nome").fill("Livro");
+  await activities.getByLabel("Pontos").fill("5");
+  await activities.getByRole("button", { name: "Salvar atividade" }).click();
+  await first.getByLabel("Atividade salva").selectOption({ label: "Livro · 5 pontos" });
+  await expect(first.getByLabel("Nova tarefa")).toBeHidden();
+  await first.getByRole("button", { name: "Adicionar" }).click();
+  await expect(first.getByText("Livro · 5 pontos · Aberta")).toBeVisible();
+  await expect(first.getByLabel("Nova tarefa")).toBeVisible();
+
+  await second.reload();
+  const template = second.locator(".template");
+  await template.getByLabel("Atividade").fill("Capítulo");
+  await template.getByLabel("Pontos").fill("9");
+  await template.getByRole("button", { name: "Salvar" }).click();
+  await second.getByLabel("Atividade salva").selectOption({ label: "Capítulo · 9 pontos" });
+  await second.getByRole("button", { name: "Adicionar" }).click();
+  await expect(second.getByText("14 pontos · Em andamento")).toBeVisible();
+  await first.reload();
+  await expect(first.getByText("Livro · 5 pontos · Aberta")).toBeVisible();
+  await expect(first.getByText("Capítulo · 9 pontos · Aberta")).toBeVisible();
+  await first.context().close();
+  await second.context().close();
 });
