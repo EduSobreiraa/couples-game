@@ -74,6 +74,7 @@ const paths = { objetivo:"objectives", tarefa:"tasks", atividade:"activity-templ
 function Space({ token, email, signOut }) {
   const [data, setData] = useState(null);
   const [invite, setInvite] = useState("");
+  const [setup, setSetup] = useState("choose");
   const [editor, edit] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -143,12 +144,23 @@ function Space({ token, email, signOut }) {
         <Banner />
         <section>
           <h2>Comecem o espaço de vocês</h2>
-          <p>Uma pessoa cria o convite e compartilha o código com a outra.</p>
-          <button className="full" disabled={busy} onClick={() => act("couple/invite/")}>Criar convite</button>
-          <form onSubmit={e => { e.preventDefault(); act("couple/join/", {code:e.currentTarget.code.value.trim()}); }}>
-            <label>Código de convite<input name="code" required /></label>
-            <button className="secondary" disabled={busy}>Entrar no espaço</button>
-          </form>
+          <p>Escolham uma pessoa para criar o espaço. Ela compartilha o código de uso único com a outra, que entra usando esse código.</p>
+          {setup === "choose" && <>
+            <button className="full" onClick={() => setSetup("create")}>Vou criar o espaço</button>
+            <button className="full secondary" onClick={() => setSetup("join")}>Tenho um código</button>
+          </>}
+          {setup === "create" && <>
+            <p>Confirme que você será a única pessoa a criar o espaço e enviar o convite.</p>
+            <button className="full" disabled={busy} onClick={() => act("couple/invite/")}>Criar convite</button>
+            <button className="full secondary" onClick={() => setSetup("choose")}>Voltar e entrar com um código</button>
+          </>}
+          {setup === "join" && <>
+            <form onSubmit={e => { e.preventDefault(); act("couple/join/", {code:e.currentTarget.code.value.trim()}); }}>
+              <label>Código de convite<input name="code" required /></label>
+              <button disabled={busy}>Entrar no espaço</button>
+            </form>
+            <button className="full secondary" onClick={() => setSetup("choose")}>Voltar</button>
+          </>}
         </section>
       </div> : <>
         <nav aria-label="Navegação principal">{routes.map(([key, label, icon]) =>
@@ -163,7 +175,16 @@ function Space({ token, email, signOut }) {
     {editor && <Dialog title={editor.kind === "conta" ? "Minha conta" :
       (editor.item ? "Editar " : editor.kind === "objetivo" ? "Novo " : "Nova ") + editor.kind}
       error={error} close={() => { edit(null); setError(""); }}>
-      {editor.kind === "conta" ? <><p>{email}</p><button className="full" onClick={signOut}>Sair</button></> :
+      {editor.kind === "conta" ? <><p>{email}</p>
+        <button className="full secondary" onClick={() => edit({kind:"recovery"})}>Entrar com código de convite</button>
+        <button className="full" onClick={signOut}>Sair</button></> :
+        editor.kind === "recovery" ? <>
+          <p>Você só pode trocar de espaço se o atual estiver vazio e tiver apenas você.</p>
+          <form onSubmit={e => { e.preventDefault(); act("couple/join/", {code:e.currentTarget.code.value.trim()}); }}>
+            <label>Código de convite<input name="code" required /></label>
+            <button disabled={busy}>Entrar no espaço</button>
+          </form>
+        </> :
         <Editor editor={editor} members={members} templates={templates} busy={busy} save={save} />}
     </Dialog>}
   </main>;

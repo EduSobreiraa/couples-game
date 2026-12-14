@@ -65,6 +65,37 @@ class AccountTests(TestCase):
         self.assertEqual(joined.data["members"], 2)
         self.assertEqual(self.client.post("/api/couple/join/", {"code": invite.data["code"]}, format="json").status_code, 400)
 
+    def test_partner_can_recover_from_an_empty_space_and_old_invite_stops_working(self):
+        partner = self.register("ana@example.com")
+        joined = self.register("bia@example.com")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {partner.data['token']}")
+        target_invite = self.client.post("/api/couple/invite/", {}, format="json").data["code"]
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {joined.data['token']}")
+        old_invite = self.client.post("/api/couple/invite/", {}, format="json").data["code"]
+        recovery = self.client.post("/api/couple/join/", {"code": target_invite}, format="json")
+        self.assertEqual(recovery.status_code, 200)
+        self.assertEqual(recovery.data["members"], 2)
+        self.assertEqual(self.client.post("/api/couple/join/", {"code": old_invite}, format="json").status_code, 400)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {partner.data['token']}")
+        goal = self.client.post("/api/objectives/", {"name": "Ler"}, format="json").data
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {joined.data['token']}")
+        self.assertEqual(self.client.get("/api/objectives/").data[0]["id"], goal["id"])
+
+    def test_recovery_rejects_invalid_codes_and_spaces_with_data_without_changes(self):
+        partner = self.register("ana@example.com")
+        user = self.register("bia@example.com")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {partner.data['token']}")
+        invite = self.client.post("/api/couple/invite/", {}, format="json").data["code"]
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {user.data['token']}")
+        old_invite = self.client.post("/api/couple/invite/", {}, format="json").data["code"]
+        self.assertEqual(self.client.post("/api/couple/join/", {"code": "invalid"}).status_code, 400)
+        self.assertEqual(self.client.get("/api/couple/").data["has_couple"], True)
+        goal = self.client.post("/api/objectives/", {"name": "Existing"}, format="json").data
+        rejected = self.client.post("/api/couple/join/", {"code": invite}, format="json")
+        self.assertEqual(rejected.status_code, 400)
+        self.assertEqual(self.client.get("/api/objectives/").data[0]["id"], goal["id"])
+        self.assertEqual(self.client.post("/api/couple/join/", {"code": old_invite}).status_code, 400)
+
     def register(self, email):
         return self.client.post("/api/auth/register/", {
             "email": email, "password": "A-strong-passphrase-123",

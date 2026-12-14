@@ -20,9 +20,11 @@ async function pairedPartners(browser) {
   const first = await browser.newPage({ viewport: { width: 375, height: 812 } });
   const second = await browser.newPage();
   await register(first, `ana-${suffix}`);
+  await button(first, "Vou criar o espaço").click();
   await first.getByRole("button", { name: "Criar convite" }).click();
   const code = await first.locator("code").innerText();
   await register(second, `bia-${suffix}`);
+  await button(second, "Tenho um código").click();
   await second.getByLabel("Código de convite").fill(code);
   await second.getByRole("button", { name: "Entrar no espaço" }).click();
   await second.getByRole("heading", { name: "Nossa semana" }).waitFor();
@@ -123,6 +125,36 @@ test("partners can read scores older than four weeks", async ({ browser }) => {
   await second.close();
 });
 
+test("partners recover from accidentally creating two empty spaces", async ({ browser }) => {
+  const first = await browser.newPage();
+  const second = await browser.newPage();
+  const suffix = Date.now();
+  await register(first, `ana-${suffix}@example.com`);
+  await button(first, "Vou criar o espaço").click();
+  await button(first, "Criar convite").click();
+  const code = await first.locator("code").innerText();
+  await register(second, `bia-${suffix}@example.com`);
+  await button(second, "Vou criar o espaço").click();
+  await button(second, "Criar convite").click();
+  await button(second, "Minha conta").click();
+  await button(second, "Sair").click();
+  await second.getByLabel("E-mail").fill(`bia-${suffix}@example.com`);
+  await second.getByLabel("Senha").fill("Uma-senha-forte-123");
+  await button(second, "Entrar").click();
+  await button(second, "Minha conta").click();
+  await button(second, "Entrar com código de convite").click();
+  await second.getByLabel("Código de convite").fill(code);
+  await button(second, "Entrar no espaço").click();
+  await expect(second.getByRole("heading", { name: "Nossa semana" })).toBeVisible();
+  await navigate(first, "Objetivos");
+  await newGoal(first, "Estudar juntos", "Livros");
+  await second.reload();
+  await navigate(second, "Objetivos");
+  await expect(second.getByRole("link", { name: /Estudar juntos/ })).toBeVisible();
+  await first.close();
+  await second.close();
+});
+
 test("partners reuse an activity without changing existing tasks", async ({ browser }) => {
   const { first, second } = await pairedPartners(browser);
   await navigate(first, "Objetivos");
@@ -159,6 +191,7 @@ test("keyboard users can close the picker, sign out and return to their space", 
   await page.route("**/*.webp", route => route.abort());
   const email = `edu-${Date.now()}@example.com`;
   await register(page, email);
+  await button(page, "Vou criar o espaço").click();
   await button(page, "Criar convite").click();
   await navigate(page, "Objetivos");
   await button(page, "Novo objetivo").click();

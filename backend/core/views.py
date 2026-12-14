@@ -89,20 +89,32 @@ def create_invite(request):
 
 @api_view(["POST"])
 def join_couple(request):
-    if request.user.couples.exists():
-        return Response({"detail": "Você já participa de um espaço."}, status=400)
     code = request.data.get("code", "")
     if not isinstance(code, str):
         return Response({"detail": "Código de convite inválido."}, status=400)
     digest = hashlib.sha256(code.encode()).hexdigest()
     with transaction.atomic():
         invite = CoupleInvite.objects.select_for_update().filter(code_hash=digest, used_at__isnull=True).first()
-        if not invite or invite.couple.members.count() >= 2:
+        if not invite:
             return Response({"detail": "Código de convite inválido ou já utilizado."}, status=400)
-        invite.couple.members.add(request.user)
+        target = invite.couple
+        current = request.user.couples.first()
+        ids = sorted({target.pk, *([current.pk] if current else [])})
+        couples = {item.pk: item for item in Couple.objects.select_for_update().filter(pk__in=ids).order_by("pk")}
+        target = couples[target.pk]
+        current = couples.get(current.pk) if current else None
+        if target.members.count() >= 2:
+            return Response({"detail": "Código de convite inválido ou já utilizado."}, status=400)
+        if current:
+            if (current.pk == target.pk or current.members.count() != 1
+                    or current.objectives.exists() or current.activity_templates.exists()):
+                return Response({"detail": "Este espaço já tem outra pessoa ou dados. Não é possível trocá-lo."}, status=400)
+            current.members.remove(request.user)
+            current.delete()
+        target.members.add(request.user)
         invite.used_at = timezone.now()
         invite.save(update_fields=["used_at"])
-    return Response({"members": invite.couple.members.count()})
+    return Response({"members": target.members.count()})
 
 
 def couple_for(user):
