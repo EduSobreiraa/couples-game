@@ -16,6 +16,8 @@ Em outro terminal, instale as dependências do React com `npm install` e inicie 
 
 Para rodar o teste de aceitação no navegador, mantenha o ambiente virtual Python ativo, instale o Chromium com `npx playwright install chromium` e execute `npm run test:e2e`.
 
+Para instalar o widget do iPhone nos dois aparelhos, siga o [guia do Scriptable](docs/iphone-widget.md).
+
 O Django usa SQLite por padrão. Para PostgreSQL, configure `DATABASE_URL`; defina também `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=false` e `DJANGO_ALLOWED_HOSTS` no ambiente de produção.
 
 ## Publicação
