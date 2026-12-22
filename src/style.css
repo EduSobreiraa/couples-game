@@ -158,3 +158,74 @@ html { scroll-padding-block:12px 108px }
 .picker .text-only { grid-template-columns:repeat(3,minmax(0,1fr)) }
 .picker .text-only label { aspect-ratio:auto; min-height:48px; padding:5px; font-size:.83rem }
 .picker .text-only span { position:relative; pointer-events:none }
+
+nav { gap:8px }
+nav a,.link {
+  min-height:44px; border-radius:10px; border:1px solid #ae7847;
+  background:linear-gradient(#fff9ec,#f3dab8); box-shadow:0 3px #965f37;
+  padding:4px 6px; text-decoration:none;
+}
+nav a { min-width:0; font-size:1rem }
+nav span:last-child { padding:0 }
+nav [aria-current] { background:linear-gradient(#eaf1c5,#c3d58d); border-color:#667d35; box-shadow:0 3px #516526 }
+nav [aria-current] span:last-child { background:none; box-shadow:none }
+nav a:active,.link:active { transform:translateY(2px); box-shadow:none }
+@media(min-width:860px) { nav a { padding-inline:18px } }
+
+@media(prefers-color-scheme:dark) {
+  :root {
+    color-scheme:dark; --paper:#0e1222; --ink:#ffeac6; --line:#dc9059;
+    --leaf:#c1df89; --sage:#30412d; background:#060919;
+  }
+  .shell { box-shadow:0 0 0 2px var(--line),0 12px 40px #0006 }
+  .panel,dialog,.home .scores {
+    background:linear-gradient(125deg,#202538,#171b2b);
+    border:1px solid var(--line); border-radius:12px; box-shadow:0 2px #070916;
+  }
+  .home .scores { position:relative; gap:16px }
+  .home .scores::after { content:"✦" / ""; position:absolute; inset:50% auto auto 50%; transform:translate(-50%,-50%); color:#ffbb58 }
+  .home .score { border:none; background:none; box-shadow:none }
+  .home .score .art { width:clamp(36px,12vw,58px) }
+  .score b,.board .score b,.points { color:var(--leaf) }
+  small,.hint { color:#e4c9aa }
+  .banner h1 { text-shadow:0 2px #582f22 }
+  .heart { display:none }
+  .scene { position:relative; margin-top:8px }
+  .scene picture { display:block }
+  .banner .scene img { margin:0; aspect-ratio:2; mask-image:linear-gradient(transparent,#000 6%,#000 94%,transparent) }
+  nav { border-color:var(--line) }
+  nav a,.secondary,.icon,.link,.outline {
+    background:linear-gradient(#343d56,#1c2338); color:var(--ink);
+    border:1px solid #cb8759; box-shadow:inset 0 2px #ffffff18,0 3px #78432f;
+  }
+  nav [aria-current] { background:linear-gradient(#754128,#522b20); border-color:#ffc16b; box-shadow:inset 0 2px #fff3,0 3px #ad6434 }
+  input,select { background:#101526; color:var(--ink) }
+  .picker input:checked,thead { background:var(--sage) }
+  th,td,.picker input,.actions { border-color:#86664f }
+  progress { background:#414659; border:0; border-radius:10px; height:10px }
+  progress::-webkit-progress-value { background:var(--leaf); border-radius:10px }
+  progress::-moz-progress-bar { background:var(--leaf) }
+  :focus-visible { outline-color:#ffca78 }
+  .home .shortcuts { display:block }
+  .home section:nth-child(2):has(.empty) { display:flex; flex-direction:column }
+  .home section:nth-child(2):has(.empty) > div:last-child { order:-1 }
+}
+@media(prefers-color-scheme:dark) and (prefers-reduced-motion:no-preference) {
+  .fire,.fly { position:absolute; pointer-events:none }
+  .fire {
+    left:42%; bottom:15%; width:16%; height:31%;
+    background:radial-gradient(ellipse,#fff396aa,#ff76004d 45%,transparent 72%);
+    mix-blend-mode:screen; animation:flicker .83s steps(6) infinite alternate;
+  }
+  .fire::before,.fire::after {
+    content:""; position:absolute; width:3px; height:4px; left:45%; bottom:55%;
+    background:#ffcb54; box-shadow:0 0 5px #ff8100; animation:ember 1.6s infinite;
+  }
+  .fire::after { left:60%; animation-delay:-.8s }
+  .fly { width:3px; height:3px; background:#fffaaa; box-shadow:0 0 4px 2px #ffbe27,0 0 10px #ff9d00; left:19%; top:59%; animation:drift 5s ease-in-out infinite alternate }
+  .fly:nth-last-child(2) { left:72%; top:62%; animation-delay:-3s }
+  .fly:last-child { left:86%; top:79%; animation-duration:7s }
+}
+@keyframes flicker { 0%,65% { opacity:.35 } 35%,100% { opacity:.95; transform:translateY(-5%) } }
+@keyframes ember { to { transform:translate(6px,-48px); opacity:0 } }
+@keyframes drift { 0%,100% { opacity:.1 } 35% { transform:translate(13px,-16px); opacity:1 } 70% { transform:translate(-7px,-24px); opacity:.65 } 100% { transform:translate(6px,-32px) } }

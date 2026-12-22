@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import objects from "./art/icons.webp";
 import characters from "./art/people.webp";
 import home from "./art/home.webp";
+import night from "./art/night.webp";
 import score from "./art/score.webp";
 
 const icons = ["heart", "house", "target", "cup", "star", "mail", "notes", "flag",
@@ -53,6 +54,13 @@ export function Banner({ scoreboard = false }) {
   return <div className="banner">
     <h1>{scoreboard ? "Placar" : "Nós dois"}</h1>
     {!scoreboard && <div className="heart"><Art id="heart" /></div>}
-    <img alt="" src={scoreboard ? score : home} />
+    <div className="scene" aria-hidden="true">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcSet={night} />
+        <img alt="" src={scoreboard ? score : home} />
+      </picture>
+      <i className="fire" />
+      <i className="fly" /><i className="fly" /><i className="fly" />
+    </div>
   </div>;
 }
