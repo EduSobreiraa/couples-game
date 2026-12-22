@@ -100,6 +100,12 @@ async function main() {
   const scores = weeks[0]?.scores || [];
   const members = couple.members.slice().sort((a, b) => a.id - b.id);
   const open = objectives.filter(goal => !goal.is_complete);
+  const currentMember = members.find(member => member.email === mine);
+  if (!currentMember) throw new Error("A conta do widget não pertence a este espaço.");
+  const assigned = open.map(goal => ({
+    ...goal,
+    tasks: goal.tasks.filter(task => task.owner_id === currentMember.id),
+  })).filter(goal => goal.tasks.length);
   const widget = new ListWidget();
   widget.backgroundColor = paper;
   widget.setPadding(10, 15, 10, 15);
@@ -155,7 +161,7 @@ async function main() {
   text(title, "Metas", 13, ink, true);
   title.addSpacer();
   text(title, (objectives.length - open.length) + "/" + objectives.length + " concluídas", 11, green, true);
-  for (const goal of open.slice(0, 2)) {
+  for (const goal of assigned.slice(0, 2)) {
     content.addSpacer(3);
     const row = content.addStack();
     const done = goal.tasks.filter(task => task.status === "complete").length;
@@ -164,9 +170,10 @@ async function main() {
     row.addSpacer();
     text(row, goal.tasks.length ? done + "/" + goal.tasks.length + (dark ? "" : " tarefas") : "Sem tarefas", 11, green, true);
   }
-  if (!open.length) {
+  if (!assigned.length) {
     content.addSpacer(4);
-    text(widget, objectives.length ? "Todas as metas concluídas!" : "Crie a primeira meta no jogo", 12, ink);
+    text(content, !objectives.length ? "Crie a primeira meta no jogo"
+      : open.length ? "Sem metas abertas com suas tarefas" : "Todas as metas concluídas!", 12, ink);
   }
   return widget;
 }

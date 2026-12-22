@@ -9,7 +9,7 @@ O widget usa o Scriptable, gratuito na App Store. Cada pessoa conecta a própria
 3. Abra `Nós dois` no Scriptable e execute uma vez. Informe seu e-mail e sua senha. A senha só é usada no login; o token fica no Keychain do aparelho.
 4. Na Tela de Início, mantenha pressionado o fundo, toque em **Adicionar Widget**, escolha **Scriptable**, selecione o tamanho médio e o script `Nós dois`.
 
-O widget mostra o placar semanal, o total de metas concluídas e até duas metas em aberto com a contagem de tarefas confirmadas. Para atualizar, substitua o conteúdo do script existente e execute uma vez no Scriptable. Os avatares já vêm no arquivo.
+O widget mostra o placar semanal, o total de metas concluídas e até duas metas em aberto com tarefas atribuídas à conta conectada. A fração conta apenas essas tarefas. Para atualizar, substitua o conteúdo do script existente e execute uma vez no Scriptable. Os avatares já vêm no arquivo.
 
 O script consulta a aparência do iPhone ao executar. No modo escuro, a fogueira aparece à direita do placar. A cena é estática no widget e animada no site. O iOS controla os horários de atualização e pode demorar para refletir uma alteração. Se a sessão expirar, execute o script no Scriptable para conectar de novo. Se o endereço público do app mudar, atualize `BASE_URL` no início do arquivo antes de importar a versão nova.
 
